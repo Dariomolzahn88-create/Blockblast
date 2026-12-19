@@ -4,342 +4,268 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BODY BLAST DELUXE</title>
+<title>Love & Temptation</title>
 <style>
 *{box-sizing:border-box}
-:root{
-  --pink:#ff55bd;--purple:#9b6bff;--cyan:#53eaff;
-  --bg:#100d20;--panel:#211a38;
-}
 body{
-  margin:0;min-height:100vh;color:white;
-  font-family:system-ui,Arial,sans-serif;
-  background:
-    radial-gradient(ellipse at 15% 10%,#54245c66,transparent 45%),
-    radial-gradient(ellipse at 90% 80%,#283e7966,transparent 45%),
-    var(--bg);
-  text-align:center;overflow-x:hidden;
+ margin:0;min-height:100vh;padding:20px 14px;
+ font-family:Arial,sans-serif;color:white;text-align:center;
+ background:radial-gradient(circle at top,#54213e,#190d20 65%,#090711);
 }
-header{padding:22px 10px 8px}
 h1{
-  margin:0;font-size:clamp(28px,8vw,48px);
-  font-weight:1000;letter-spacing:2px;
-  background:linear-gradient(90deg,#ff66c4,#b58aff,#55eaff);
-  color:transparent;background-clip:text;
-  filter:drop-shadow(0 0 15px #e75bff77);
+ font-size:clamp(30px,8vw,46px);margin:12px 0 4px;
+ color:#ff8ebc;text-shadow:0 0 22px #ff368c;
 }
-.subtitle{color:#c7b9e8;font-size:12px;letter-spacing:3px}
-.stats{
-  display:flex;justify-content:center;gap:12px;
-  margin:15px auto;max-width:440px;padding:0 12px;
+.sub{color:#d9a8c0;letter-spacing:3px;font-size:11px}
+.wrap{max-width:480px;margin:auto}
+.panel{
+ background:#ffffff0d;border:1px solid #ffffff25;
+ border-radius:20px;padding:18px;margin:16px 0;
+ box-shadow:0 12px 35px #0005;
 }
-.stat{
-  flex:1;background:#ffffff0d;border:1px solid #ffffff20;
-  border-radius:14px;padding:10px 5px;
-  box-shadow:0 5px 20px #0003;
+.stats{display:flex;justify-content:space-around;gap:8px}
+.stat{flex:1;background:#ffffff0c;padding:12px 4px;border-radius:12px}
+.stat small{display:block;color:#d9a8c0;font-size:11px}
+.stat strong{font-size:21px}
+.levels{display:flex;gap:6px;margin:15px 0}
+.level{
+ flex:1;border-radius:9px;padding:9px 2px;
+ background:#ffffff12;color:#cdb6c8;font-size:11px;
 }
-.stat small{display:block;color:#b9a9d8;font-size:11px}
-.stat strong{font-size:23px;color:#fff}
-.game{
-  width:min(94vw,440px);margin:auto;
-  padding:12px;background:#ffffff0c;
-  border:1px solid #ffffff20;border-radius:20px;
-  box-shadow:0 15px 50px #0007;
+.level.active{
+ background:linear-gradient(135deg,#ff4e91,#9b3b91);
+ color:white;box-shadow:0 0 15px #ff4e9177;
 }
-#board{
-  display:grid;grid-template-columns:repeat(8,1fr);
-  gap:4px;width:100%;touch-action:manipulation;
+#task{
+ min-height:150px;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;
 }
-.cell{
-  aspect-ratio:1;min-width:0;border-radius:7px;
-  background:#ffffff0d;border:1px solid #ffffff0a;
-  display:flex;align-items:center;justify-content:center;
-  font-size:clamp(6px,1.8vw,10px);font-weight:900;
-  color:#25122d;overflow:hidden;
-  transition:background .15s,transform .15s;
-  user-select:none;
-}
-.cell.filled{
-  background:linear-gradient(135deg,#ff7dca,#b66cff);
-  border:1px solid #ffd1f1;
-  box-shadow:inset 0 1px 5px #fff8,0 0 9px #ed59c755;
-  animation:pop .2s ease-out;
-}
-.cell.hint{outline:2px solid var(--cyan);background:#53eaff55}
-.cell.clearing{animation:clear .32s ease forwards}
-@keyframes pop{
-  from{transform:scale(.55);opacity:.3}
-  to{transform:scale(1);opacity:1}
-}
-@keyframes clear{
-  50%{transform:scale(1.2);filter:brightness(2)}
-  100%{transform:scale(.1);opacity:0}
-}
-.instructions{color:#c9bde0;font-size:13px;margin:12px 0 4px}
-#pieces{
-  display:flex;justify-content:center;align-items:center;
-  gap:12px;min-height:112px;margin:13px auto 5px;
-}
-.piece{
-  display:grid;gap:3px;padding:8px;
-  background:#ffffff0c;border:1px solid #ffffff22;
-  border-radius:13px;cursor:pointer;
-  transition:.2s;touch-action:manipulation;
-}
-.piece.selected{
-  border:2px solid var(--cyan);
-  background:#53eaff19;
-  box-shadow:0 0 18px #53eaff55;
-  transform:translateY(-5px);
-}
-.piece.used{opacity:.15;pointer-events:none}
-.mini{
-  width:clamp(22px,7vw,34px);
-  height:clamp(22px,7vw,34px);
-  border-radius:5px;background:linear-gradient(135deg,#ff7dca,#a66cff);
-  color:#24112d;font-size:clamp(5px,1.5vw,8px);
-  font-weight:1000;display:flex;align-items:center;
-  justify-content:center;overflow:hidden;
-}
-.controls{display:flex;justify-content:center;gap:10px;margin:15px}
+#levelName{color:#ff9ac4;font-size:13px;letter-spacing:2px}
+#taskText{font-size:23px;line-height:1.4;font-weight:bold;margin:18px 0}
+#taskInfo{color:#cdb6c8;font-size:12px}
 button{
-  border:0;border-radius:12px;padding:12px 18px;
-  color:white;font-weight:800;cursor:pointer;
-  background:linear-gradient(100deg,#ed55b9,#9061ff);
-  box-shadow:0 5px 18px #b34eff55;
-  transition:transform .15s,filter .15s;
+ border:0;border-radius:13px;padding:14px 12px;
+ font-weight:bold;font-size:14px;color:white;cursor:pointer;
+ background:linear-gradient(110deg,#ff4d91,#a44bba);
+ box-shadow:0 5px 16px #e83d8955;
 }
-button:active{transform:scale(.94)}
-button.secondary{background:#ffffff16;box-shadow:none;border:1px solid #ffffff25}
-#message{min-height:24px;color:#aeeeff;font-size:13px}
-#effects{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-.particle{
-  position:absolute;width:7px;height:7px;border-radius:50%;
-  background:#ff8ad5;box-shadow:0 0 10px #ff8ad5;
-  animation:fly .7s ease-out forwards;
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.secondary{background:#ffffff17;box-shadow:none;border:1px solid #ffffff25}
+.done{background:linear-gradient(110deg,#32b88b,#268b9d)}
+.penalty{color:#ffc1d9;font-size:14px;line-height:1.5}
+#message{min-height:35px;color:#ffbad5;font-size:13px;margin:12px}
+select{
+ background:#39233e;color:white;border:1px solid #a76b91;
+ border-radius:10px;padding:10px;font-size:15px;
 }
-@keyframes fly{
-  to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}
-}
-.toast{
-  position:fixed;top:35%;left:50%;
-  transform:translate(-50%,-50%) scale(.6);
-  font-size:26px;font-weight:1000;color:#fff;
-  text-shadow:0 0 15px #ff4dc4;
-  pointer-events:none;animation:toast .8s forwards;
-}
-@keyframes toast{
-  20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
-  100%{transform:translate(-50%,-90%) scale(1);opacity:0}
-}
-footer{padding:15px;color:#82759e;font-size:11px}
+.footer{font-size:11px;color:#a98b9f;line-height:1.5;margin:20px 0}
 </style>
 </head>
 <body>
-<header>
-  <h1>BODY BLAST</h1>
-  <div class="subtitle">✦ DELUXE EDITION ✦</div>
-</header>
+<div class="wrap">
+ <h1>LOVE & TEMPTATION</h1>
+ <div class="sub">♡ EUER SPIEL ZU ZWEIT ♡</div>
 
-<div class="stats">
-  <div class="stat"><small>PUNKTE</small><strong id="score">0</strong></div>
-  <div class="stat"><small>REKORD</small><strong id="best">0</strong></div>
-  <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+ <div class="panel">
+  <div class="stats">
+   <div class="stat"><small>PARTNER</small><strong id="player">1</strong></div>
+   <div class="stat"><small>PUNKTE</small><strong id="score">0</strong></div>
+   <div class="stat"><small>RUNDE</small><strong id="round">0</strong></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <div style="font-size:13px;color:#e5b3ca">EURE STUFEN</div>
+  <div class="levels">
+   <div class="level active" id="l0">❤️<br>Romantisch</div>
+   <div class="level" id="l1">😘<br>Flirty</div>
+   <div class="level" id="l2">🔥<br>Frech</div>
+   <div class="level" id="l3">🌶️<br>Gewagt</div>
+  </div>
+  <div id="task">
+   <div id="levelName">STUFE 1 · ROMANTISCH</div>
+   <div id="taskText">Seid ihr bereit für euren gemeinsamen Abend? ❤️</div>
+   <div id="taskInfo">Zieht eure erste Aufgabe!</div>
+  </div>
+  <button style="width:100%" onclick="draw()">🎴 Aufgabe ziehen</button>
+ </div>
+
+ <div class="panel">
+  <div style="color:#ff9ac4;font-weight:bold;margin-bottom:12px">Was macht ihr?</div>
+  <div class="buttons">
+   <button class="done" onclick="completeTask()">✓ Erledigt</button>
+   <button class="secondary" onclick="skipTask()">↪ Überspringen</button>
+  </div>
+  <div id="message"></div>
+ </div>
+
+ <div class="panel">
+  <div style="font-weight:bold;color:#ff9ac4">😈 Spielerische Konsequenz</div>
+  <p class="penalty" id="penalty">
+   Wer eine Aufgabe überspringt, bekommt eine kleine Ersatzaufgabe.
+  </p>
+ </div>
+
+ <div class="panel">
+  <div style="font-weight:bold;margin-bottom:10px">Spieler-Namen</div>
+  <div style="display:flex;gap:8px">
+   <input id="name1" value="Partner 1" style="width:50%;min-width:0;padding:10px;border-radius:9px;border:0">
+   <input id="name2" value="Partner 2" style="width:50%;min-width:0;padding:10px;border-radius:9px;border:0">
+  </div>
+  <button class="secondary" style="margin-top:12px;width:100%" onclick="saveNames()">Namen übernehmen</button>
+  <button class="secondary" style="margin-top:10px;width:100%" onclick="restart()">↻ Neues Spiel</button>
+ </div>
+
+ <div class="footer">
+  Alles freiwillig: Ihr könnt jede Aufgabe ablehnen oder ersetzen.
+  Grenzen respektieren und gemeinsam Spaß haben. Nur für Erwachsene ab 18 Jahren.
+ </div>
 </div>
-
-<main class="game">
-  <div id="board"></div>
-  <p class="instructions">Block auswählen und auf das Spielfeld tippen</p>
-  <div id="pieces"></div>
-  <div id="message">Viel Spaß beim Spielen! 💗</div>
-</main>
-
-<div class="controls">
-  <button onclick="restart()">↻ Neustart</button>
-  <button class="secondary" onclick="toggleSound()" id="soundBtn">🔊 Sound an</button>
-</div>
-<footer>BODY BLAST DELUXE · Dein Highscore wartet!</footer>
-<div id="effects"></div>
 
 <script>
-const N=8;
-const labels=["PENIS","VULVA","HODEN","UTERUS"];
-const shapes=[
- [[0,0],[1,0],[0,1],[1,1]],
- [[0,0],[1,0],[2,0]],
- [[0,0],[0,1],[0,2]],
- [[0,0],[1,0],[1,1]],
- [[0,0],[1,0],[2,0],[2,1]],
- [[0,0],[0,1],[1,1],[2,1]],
- [[0,0],[1,0],[2,0],[1,1]],
- [[0,0],[0,1],[1,1],[1,2]]
+const levels=[
+ {
+  name:"STUFE 1 · ROMANTISCH ❤️",
+  tasks:[
+   "Gebt euch einen liebevollen Kuss.",
+   "Nennt drei Dinge, die ihr am anderen liebt.",
+   "Haltet euch eine Minute lang in den Armen.",
+   "Schaut euch 30 Sekunden tief in die Augen.",
+   "Flüstert dem anderen ein süßes Kompliment ins Ohr.",
+   "Erzählt von eurem schönsten gemeinsamen Moment.",
+   "Gebt euch gegenseitig eine Umarmung.",
+   "Plant spontan ein kleines Date für euch."
+  ]
+ },
+ {
+  name:"STUFE 2 · FLIRTY 😘",
+  tasks:[
+   "Macht dem anderen ein besonders freches Kompliment.",
+   "Flüstert, was ihr an seinem oder ihrem Lächeln mögt.",
+   "Gebt dem anderen einen Kuss an einer selbst gewählten Stelle.",
+   "Tanzt 30 Sekunden eng zusammen, wenn beide möchten.",
+   "Verratet, wann ihr den anderen besonders attraktiv findet.",
+   "Beschreibt euer perfektes romantisches Date.",
+   "Überrascht den anderen mit eurem verführerischsten Blick.",
+   "Sagt dem anderen, worauf ihr euch heute Abend freut."
+  ]
+ },
+ {
+  name:"STUFE 3 · FRECH 🔥",
+  tasks:[
+   "Verratet ein geheimes Flirt-Geständnis.",
+   "Beschreibt eine Fantasie für ein gemeinsames Date.",
+   "Gebt dem anderen eine Minute lang eine liebevolle Massage, wenn gewünscht.",
+   "Stellt dem anderen eine besonders mutige Frage.",
+   "Erzählt, was euch beim anderen nervös und glücklich macht.",
+   "Macht eine kleine Verführungsszene mit einem Augenzwinkern.",
+   "Verratet eine Sache, die ihr gerne gemeinsam ausprobieren würdet.",
+   "Lasst den anderen ein romantisches Lied für euch auswählen."
+  ]
+ },
+ {
+  name:"STUFE 4 · SEHR GEWAGT 🌶️",
+  tasks:[
+   "Teilt eine Fantasie, über die ihr bisher noch nicht gesprochen habt.",
+   "Beschreibt, was für euch einen besonders aufregenden Abend ausmacht.",
+   "Verratet dem anderen eine geheime Vorliebe.",
+   "Fragt euch gegenseitig nach einer neuen gemeinsamen Idee.",
+   "Plant eine Überraschung, die nur ihr beide kennt.",
+   "Sagt offen, was euch besonders viel Nähe gibt.",
+   "Wählt gemeinsam eine neue romantische Herausforderung.",
+   "Erzählt, welche Art von Kompliment euch besonders kribbelt."
+  ]
+ }
 ];
-let board, pieces, selected=-1, score=0, sound=true;
-let best=0, busy=false;
-try{best=Number(localStorage.getItem("bodyBlastBest"))||0}catch(e){}
 
-const $=id=>document.getElementById(id);
-function say(t){$("message").textContent=t}
-function updateStats(){
- $("score").textContent=score;
- $("best").textContent=best;
- $("level").textContent=1+Math.floor(score/150);
+const penalties=[
+ "Macht dem anderen drei ehrliche Komplimente.",
+ "Bereitet dem anderen ein Getränk zu.",
+ "Übernehmt die Musikauswahl für die nächste Runde.",
+ "Erzählt eine lustige peinliche Liebesgeschichte.",
+ "Plant eine kleine Überraschung für den anderen.",
+ "Gebt dem anderen eine freiwillige Extra-Umarmung."
+];
+
+let level=0,score=0,round=0,player=0,current=null;
+let used=[[],[],[],[]],names=["Partner 1","Partner 2"];
+
+function update(){
+ document.getElementById("player").textContent=names[player];
+ document.getElementById("score").textContent=score;
+ document.getElementById("round").textContent=round;
+ for(let i=0;i<4;i++)
+  document.getElementById("l"+i).classList.toggle("active",i===level);
+ document.getElementById("levelName").textContent=levels[level].name;
 }
-function randomShape(){
- return shapes[Math.floor(Math.random()*shapes.length)]
-}
-function newPieces(){
- pieces=[randomShape(),randomShape(),randomShape()];
- selected=-1;
-}
-function restart(){
- board=Array.from({length:N},()=>Array(N).fill(null));
- score=0;busy=false;newPieces();
- say("Wähle einen Block aus und platziere ihn!");
- updateStats();render();
-}
-function render(){
- const b=$("board");b.innerHTML="";
- for(let y=0;y<N;y++){
-  for(let x=0;x<N;x++){
-   const c=document.createElement("div");
-   c.className="cell"+(board[y][x]?" filled":"");
-   c.textContent=board[y][x]||"";
-   c.dataset.x=x;c.dataset.y=y;
-   c.addEventListener("click",()=>place(x,y));
-   b.appendChild(c);
+function draw(){
+ if(current){say("Erledigt die aktuelle Aufgabe oder überspringt sie zuerst.");return}
+ let available=levels[level].tasks
+  .map((task,i)=>i)
+  .filter(i=>!used[level].includes(i));
+ if(available.length===0){
+  if(level<3){
+   level++;
+   say("Eine neue Stufe beginnt! ❤️");
+   update();
+   draw();
+  }else{
+   say("Ihr habt alle Aufgaben geschafft! Startet ein neues Spiel.");
   }
- }
- const holder=$("pieces");holder.innerHTML="";
- pieces.forEach((shape,i)=>{
-  const p=document.createElement("div");
-  p.className="piece"+(selected===i?" selected":"")+
-   (shape===null?" used":"");
-  if(shape){
-   const w=Math.max(...shape.map(a=>a[0]))+1;
-   const h=Math.max(...shape.map(a=>a[1]))+1;
-   p.style.gridTemplateColumns=`repeat(${w},1fr)`;
-   p.style.gridTemplateRows=`repeat(${h},1fr)`;
-   shape.forEach((pos,j)=>{
-    const tile=document.createElement("div");
-    tile.className="mini";
-    tile.style.gridColumn=pos[0]+1;
-    tile.style.gridRow=pos[1]+1;
-    tile.textContent=labels[(i+j)%labels.length];
-    p.appendChild(tile);
-   });
-   p.onclick=()=>{
-    if(busy)return;
-    selected=i;render();say("Block ausgewählt – jetzt aufs Spielfeld tippen.");
-   };
-  }
-  holder.appendChild(p);
- });
- updateStats();
-}
-function fits(shape,x,y){
- return shape.every(([dx,dy])=>
-  x+dx<N&&y+dy<N&&x+dx>=0&&y+dy>=0&&!board[y+dy][x+dx]
- );
-}
-function place(x,y){
- if(busy)return;
- if(selected<0||!pieces[selected]){
-  say("Wähle zuerst einen Block aus!");return;
- }
- const shape=pieces[selected];
- if(!fits(shape,x,y)){
-  say("Hier passt der Block leider nicht hin!");
   return;
  }
- shape.forEach(([dx,dy],i)=>{
-  board[y+dy][x+dx]=labels[(selected+i)%labels.length];
- });
- score+=shape.length;
- pieces[selected]=null;selected=-1;
- playTone(420,.07);
- render();
- const lines=findLines();
- if(lines.rows.length||lines.cols.length){
-  busy=true;
-  const cells=new Set();
-  lines.rows.forEach(y=>{for(let x=0;x<N;x++)cells.add(y*N+x)});
-  lines.cols.forEach(x=>{for(let y=0;y<N;y++)cells.add(y*N+x)});
-  const elements=[...$("board").children];
-  cells.forEach(i=>elements[i].classList.add("clearing"));
-  burst();
-  toast("+"+(lines.rows.length+lines.cols.length)*10+" BONUS! ✨");
-  setTimeout(()=>{
-   lines.rows.forEach(y=>board[y].fill(null));
-   lines.cols.forEach(x=>{for(let y=0;y<N;y++)board[y][x]=null});
-   score+=(lines.rows.length+lines.cols.length)*10;
-   busy=false;afterMove();
-  },330);
- }else afterMove();
+ let index=available[Math.floor(Math.random()*available.length)];
+ used[level].push(index);
+ current=levels[level].tasks[index];
+ document.getElementById("taskText").textContent=current;
+ document.getElementById("taskInfo").textContent="Aufgabe für "+names[player];
+ document.getElementById("penalty").textContent="Wenn ihr passt, gibt es eine kleine Ersatzaufgabe.";
+ round++;
+ update();
+ say("Viel Spaß bei eurer Aufgabe! 💗");
 }
-function findLines(){
- const rows=[],cols=[];
- for(let y=0;y<N;y++)if(board[y].every(Boolean))rows.push(y);
- for(let x=0;x<N;x++)if(board.every(r=>r[x]))cols.push(x);
- return {rows,cols};
+function completeTask(){
+ if(!current){say("Zieht zuerst eine Aufgabe.");return}
+ score+=10;
+ current=null;
+ player=1-player;
+ document.getElementById("taskText").textContent="Super gemacht! 💗";
+ document.getElementById("taskInfo").textContent="Bereit für die nächste Runde?";
+ say("+10 Punkte! Jetzt ist "+names[player]+" dran.");
+ update();
 }
-function afterMove(){
- if(pieces.every(p=>p===null))newPieces();
- if(score>best){
-  best=score;
-  try{localStorage.setItem("bodyBlastBest",best)}catch(e){}
- }
- render();
- if(!hasMoves()){
-  say("Game Over – du hast "+score+" Punkte geschafft!");
-  setTimeout(()=>alert("GAME OVER! 💗\nDeine Punkte: "+score),100);
- }else say("Sehr gut! Weiter geht's! ✨");
+function skipTask(){
+ if(!current){say("Zieht zuerst eine Aufgabe.");return}
+ const p=penalties[Math.floor(Math.random()*penalties.length)];
+ document.getElementById("penalty").textContent="Ersatzaufgabe: "+p;
+ document.getElementById("taskText").textContent="Aufgabe übersprungen";
+ document.getElementById("taskInfo").textContent="Kein Problem – Grenzen gehen vor.";
+ current=null;
+ player=1-player;
+ say("Ersatzaufgabe statt Bestrafung. ❤️");
+ update();
 }
-function hasMoves(){
- return pieces.some(shape=>{
-  if(!shape)return false;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++)
-   if(fits(shape,x,y))return true;
-  return false;
- });
+function say(t){document.getElementById("message").textContent=t}
+function saveNames(){
+ names=[
+  document.getElementById("name1").value.trim()||"Partner 1",
+  document.getElementById("name2").value.trim()||"Partner 2"
+ ];
+ update();
+ say("Namen gespeichert!");
 }
-function toast(text){
- const t=document.createElement("div");
- t.className="toast";t.textContent=text;
- document.body.appendChild(t);
- setTimeout(()=>t.remove(),850);
+function restart(){
+ level=0;score=0;round=0;player=0;current=null;
+ used=[[],[],[],[]];
+ document.getElementById("taskText").textContent="Seid ihr bereit für euren gemeinsamen Abend? ❤️";
+ document.getElementById("taskInfo").textContent="Zieht eure erste Aufgabe!";
+ document.getElementById("penalty").textContent="Wer eine Aufgabe überspringt, bekommt eine kleine Ersatzaufgabe.";
+ say("Neues Spiel gestartet!");
+ update();
 }
-function burst(){
- const box=$("effects");
- for(let i=0;i<32;i++){
-  const p=document.createElement("i");
-  p.className="particle";
-  p.style.left=(35+Math.random()*30)+"vw";
-  p.style.top=(35+Math.random()*30)+"vh";
-  p.style.setProperty("--x",(Math.random()-.5)*260+"px");
-  p.style.setProperty("--y",(Math.random()-.5)*260+"px");
-  box.appendChild(p);setTimeout(()=>p.remove(),750);
- }
-}
-let audio;
-function playTone(freq,duration){
- if(!sound)return;
- try{
-  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
-  const osc=audio.createOscillator(),gain=audio.createGain();
-  osc.frequency.value=freq;osc.type="sine";
-  gain.gain.setValueAtTime(.07,audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
-  osc.connect(gain);gain.connect(audio.destination);
-  osc.start();osc.stop(audio.currentTime+duration);
- }catch(e){}
-}
-function toggleSound(){
- sound=!sound;
- $("soundBtn").textContent=sound?"🔊 Sound an":"🔇 Sound aus";
- if(sound)playTone(600,.1);
-}
-restart();
+update();
 </script>
 </body>
 </html>
