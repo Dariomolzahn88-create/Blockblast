@@ -2,721 +2,344 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#101426">
-<title>Block Blast: Obst- und Gem&uuml;seabteilung</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BODY BLAST DELUXE</title>
 <style>
-  :root{
-    --bg:#101426; --panel:#1b2140; --cell:#252c4f; --text:#eef1ff; --accent:#6c8cff;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
-  body{
-    min-height:100%;
-    background:radial-gradient(1200px 700px at 50% -10%, #1d2a5c 0%, #101426 60%) #101426;
-    color:var(--text);
-    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
-    display:flex;flex-direction:column;align-items:center;
-    padding:12px 12px 22px;
-    user-select:none;-webkit-user-select:none;
-    overflow-x:hidden;
-    touch-action:manipulation;
-  }
-  h1{
-    font-size:clamp(19px,5vw,28px);letter-spacing:.5px;margin:4px 0 10px;font-weight:800;text-align:center;
-    background:linear-gradient(90deg,#7ea6ff,#c49bff 55%,#ff9ec4);
-    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  }
-  .hud{width:min(94vw,430px);display:flex;gap:10px;margin-bottom:12px}
-  .stat{flex:1 1 0;background:var(--panel);border:1px solid #2f3a6e;border-radius:14px;padding:8px 6px;text-align:center}
-  .stat .label{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#9aa6d8}
-  .stat .value{font-size:clamp(16px,4.2vw,21px);font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
-  .stat .value.small{font-size:clamp(13px,3.4vw,16px)}
-
-  #board{
-    width:min(94vw,430px);height:min(94vw,430px);
-    background:var(--panel);border:1px solid #2f3a6e;border-radius:18px;padding:6px;
-    display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);
-    gap:4px;touch-action:none;
-  }
-  .cell{border-radius:7px;background:var(--cell);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
-  .cell.filled{box-shadow:inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.22)}
-  .pcell, .cell{will-change:auto}
-  .cell.hint{background:#4a5aa0 !important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
-  .cell.pop{animation:pop .28s ease forwards}
-  @keyframes pop{
-    0%{transform:scale(1);filter:brightness(1)}
-    45%{transform:scale(1.25);filter:brightness(2.2)}
-    100%{transform:scale(0);opacity:0;filter:brightness(2.6)}
-  }
-
-  .tray{
-    width:min(94vw,430px);margin-top:14px;
-    display:flex;gap:8px;align-items:center;justify-content:space-around;
-    background:var(--panel);border:1px solid #2f3a6e;border-radius:18px;
-    padding:12px 8px;min-height:108px;touch-action:none;
-  }
-  .slot{
-    flex:1 1 0;min-width:0;min-height:84px;
-    display:flex;align-items:center;justify-content:center;
-    transition:opacity .2s ease;
-  }
-  .slot.dragging{opacity:.3}
-  .slot.used{opacity:0;pointer-events:none}
-  .piece{display:grid;gap:4px;cursor:grab;touch-action:none;padding:2px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
-  .pcell{border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.22)}
-  .pcell, .cell{will-change:auto}
-
-  #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;grid-gap:4px;opacity:.92;transform:translate(-50%,-50%);will-change:left,top}
-  #ghost.on{display:grid}
-  #ghost .gcell{border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28)}
-
-  #toast{
-    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.86);
-    background:rgba(16,20,42,.94);
-    border:2px solid #7a5cff;border-radius:22px;
-    padding:22px 26px;font-weight:900;font-size:clamp(22px,6vw,34px);
-    line-height:1.25;letter-spacing:.3px;
-    color:#fff;text-shadow:0 2px 14px rgba(160,120,255,.9), 0 0 30px rgba(255,140,220,.55);
-    opacity:0;pointer-events:none;z-index:60;
-    max-width:88vw;text-align:center;
-    box-shadow:0 18px 60px rgba(0,0,0,.65), 0 0 0 6px rgba(120,90,255,.12);
-    transition:opacity .22s ease, transform .28s cubic-bezier(.2,1.5,.4,1);
-    backdrop-filter:blur(6px);
-  }
-  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  #toast .small{display:block;margin-top:8px;font-size:clamp(12px,3vw,15px);font-weight:700;color:#ffd479;text-shadow:none;letter-spacing:.6px}
-  #toast.pulse{animation:tkpulse .5s ease}
-  @keyframes tkpulse{0%{box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 0 0 rgba(180,140,255,.55)}100%{box-shadow:0 18px 60px rgba(0,0,0,.65),0 0 0 26px rgba(180,140,255,0)}}
-
-  .controls{
-    width:min(94vw,430px);margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  }
-  .controls .optlabel{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#9aa6d8}
-  .controls button{font:inherit;font-weight:700;cursor:pointer;background:var(--panel);color:var(--text);border:1px solid #3a4681;border-radius:12px;padding:9px 14px}
-  .controls button:active{transform:translateY(1px)}
-  .controls .spacer{margin-left:auto}
-  .hintText{width:min(94vw,430px);margin-top:10px;font-size:12.5px;color:#8f9bcd;line-height:1.5}
-
-  #overlay{position:fixed;inset:0;background:rgba(8,11,24,.85);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
-  #overlay.show{display:flex}
-  .card{background:var(--panel);border:1px solid #3a4681;border-radius:20px;padding:24px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-  .card h2{margin:0 0 8px;font-size:23px}
-  .card p{margin:6px 0;color:#b9c2ec;font-size:14.5px;line-height:1.5}
-  .card .big{font-size:34px;font-weight:800;margin:10px 0 2px;color:#ffd479}
-  .card .new{color:#8fe6a8;font-weight:700}
-  .card button{margin-top:16px;width:100%;background:linear-gradient(90deg,#5b7bff,#9d6bff);border:none;color:#fff;font:inherit;font-weight:800;padding:13px;border-radius:14px;cursor:pointer}
+*{box-sizing:border-box}
+:root{
+  --pink:#ff55bd;--purple:#9b6bff;--cyan:#53eaff;
+  --bg:#100d20;--panel:#211a38;
+}
+body{
+  margin:0;min-height:100vh;color:white;
+  font-family:system-ui,Arial,sans-serif;
+  background:
+    radial-gradient(ellipse at 15% 10%,#54245c66,transparent 45%),
+    radial-gradient(ellipse at 90% 80%,#283e7966,transparent 45%),
+    var(--bg);
+  text-align:center;overflow-x:hidden;
+}
+header{padding:22px 10px 8px}
+h1{
+  margin:0;font-size:clamp(28px,8vw,48px);
+  font-weight:1000;letter-spacing:2px;
+  background:linear-gradient(90deg,#ff66c4,#b58aff,#55eaff);
+  color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 15px #e75bff77);
+}
+.subtitle{color:#c7b9e8;font-size:12px;letter-spacing:3px}
+.stats{
+  display:flex;justify-content:center;gap:12px;
+  margin:15px auto;max-width:440px;padding:0 12px;
+}
+.stat{
+  flex:1;background:#ffffff0d;border:1px solid #ffffff20;
+  border-radius:14px;padding:10px 5px;
+  box-shadow:0 5px 20px #0003;
+}
+.stat small{display:block;color:#b9a9d8;font-size:11px}
+.stat strong{font-size:23px;color:#fff}
+.game{
+  width:min(94vw,440px);margin:auto;
+  padding:12px;background:#ffffff0c;
+  border:1px solid #ffffff20;border-radius:20px;
+  box-shadow:0 15px 50px #0007;
+}
+#board{
+  display:grid;grid-template-columns:repeat(8,1fr);
+  gap:4px;width:100%;touch-action:manipulation;
+}
+.cell{
+  aspect-ratio:1;min-width:0;border-radius:7px;
+  background:#ffffff0d;border:1px solid #ffffff0a;
+  display:flex;align-items:center;justify-content:center;
+  font-size:clamp(6px,1.8vw,10px);font-weight:900;
+  color:#25122d;overflow:hidden;
+  transition:background .15s,transform .15s;
+  user-select:none;
+}
+.cell.filled{
+  background:linear-gradient(135deg,#ff7dca,#b66cff);
+  border:1px solid #ffd1f1;
+  box-shadow:inset 0 1px 5px #fff8,0 0 9px #ed59c755;
+  animation:pop .2s ease-out;
+}
+.cell.hint{outline:2px solid var(--cyan);background:#53eaff55}
+.cell.clearing{animation:clear .32s ease forwards}
+@keyframes pop{
+  from{transform:scale(.55);opacity:.3}
+  to{transform:scale(1);opacity:1}
+}
+@keyframes clear{
+  50%{transform:scale(1.2);filter:brightness(2)}
+  100%{transform:scale(.1);opacity:0}
+}
+.instructions{color:#c9bde0;font-size:13px;margin:12px 0 4px}
+#pieces{
+  display:flex;justify-content:center;align-items:center;
+  gap:12px;min-height:112px;margin:13px auto 5px;
+}
+.piece{
+  display:grid;gap:3px;padding:8px;
+  background:#ffffff0c;border:1px solid #ffffff22;
+  border-radius:13px;cursor:pointer;
+  transition:.2s;touch-action:manipulation;
+}
+.piece.selected{
+  border:2px solid var(--cyan);
+  background:#53eaff19;
+  box-shadow:0 0 18px #53eaff55;
+  transform:translateY(-5px);
+}
+.piece.used{opacity:.15;pointer-events:none}
+.mini{
+  width:clamp(22px,7vw,34px);
+  height:clamp(22px,7vw,34px);
+  border-radius:5px;background:linear-gradient(135deg,#ff7dca,#a66cff);
+  color:#24112d;font-size:clamp(5px,1.5vw,8px);
+  font-weight:1000;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;
+}
+.controls{display:flex;justify-content:center;gap:10px;margin:15px}
+button{
+  border:0;border-radius:12px;padding:12px 18px;
+  color:white;font-weight:800;cursor:pointer;
+  background:linear-gradient(100deg,#ed55b9,#9061ff);
+  box-shadow:0 5px 18px #b34eff55;
+  transition:transform .15s,filter .15s;
+}
+button:active{transform:scale(.94)}
+button.secondary{background:#ffffff16;box-shadow:none;border:1px solid #ffffff25}
+#message{min-height:24px;color:#aeeeff;font-size:13px}
+#effects{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.particle{
+  position:absolute;width:7px;height:7px;border-radius:50%;
+  background:#ff8ad5;box-shadow:0 0 10px #ff8ad5;
+  animation:fly .7s ease-out forwards;
+}
+@keyframes fly{
+  to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}
+}
+.toast{
+  position:fixed;top:35%;left:50%;
+  transform:translate(-50%,-50%) scale(.6);
+  font-size:26px;font-weight:1000;color:#fff;
+  text-shadow:0 0 15px #ff4dc4;
+  pointer-events:none;animation:toast .8s forwards;
+}
+@keyframes toast{
+  20%{transform:translate(-50%,-50%) scale(1.15);opacity:1}
+  100%{transform:translate(-50%,-90%) scale(1);opacity:0}
+}
+footer{padding:15px;color:#82759e;font-size:11px}
 </style>
 </head>
 <body>
-  <h1>OBST- &amp; GEM&Uuml;SEABTEILUNG</h1>
+<header>
+  <h1>BODY BLAST</h1>
+  <div class="subtitle">✦ DELUXE EDITION ✦</div>
+</header>
 
-  <div class="hud">
-    <div class="stat"><div class="label">Punkte</div><div class="value" id="score">0</div></div>
-    <div class="stat"><div class="label">Rekord</div><div class="value small" id="best">0</div></div>
-    <div class="stat"><div class="label">Ladung</div><div class="value small" id="combo">leer</div></div>
-  </div>
+<div class="stats">
+  <div class="stat"><small>PUNKTE</small><strong id="score">0</strong></div>
+  <div class="stat"><small>REKORD</small><strong id="best">0</strong></div>
+  <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+</div>
 
+<main class="game">
   <div id="board"></div>
-  <div class="tray" id="tray"></div>
+  <p class="instructions">Block auswählen und auf das Spielfeld tippen</p>
+  <div id="pieces"></div>
+  <div id="message">Viel Spaß beim Spielen! 💗</div>
+</main>
 
-  <div class="controls">
-    <span class="optlabel">Feld</span>
-    <button id="sizeBtn" type="button">8 &times; 8</button>
-    <span class="optlabel spacer">Spr&uuml;che</span>
-    <button id="talkBtn" type="button">an</button>
-    <button id="restart" type="button">Neu</button>
-  </div>
-
-  <div class="hintText">Block greifen und aufs Feld ziehen. Volle Reihe oder Spalte r&auml;umt ab.</div>
-
-  <div id="ghost"></div>
-  <div id="toast"></div>
-
-  <div id="overlay">
-    <div class="card">
-      <h2 id="ovTitle">Kein Zug mehr</h2>
-      <p>Keiner der Bl&ouml;cke passt noch rein. Du hast das Feld ordentlich gef&uuml;llt &ndash; jetzt ist es zu eng.</p>
-      <div class="big" id="ovScore">0</div>
-      <p id="ovBest"></p>
-      <button id="ovBtn" type="button">Nochmal spielen</button>
-    </div>
-  </div>
+<div class="controls">
+  <button onclick="restart()">↻ Neustart</button>
+  <button class="secondary" onclick="toggleSound()" id="soundBtn">🔊 Sound an</button>
+</div>
+<footer>BODY BLAST DELUXE · Dein Highscore wartet!</footer>
+<div id="effects"></div>
 
 <script>
-(function(){
-  "use strict";
+const N=8;
+const labels=["PENIS","VULVA","HODEN","UTERUS"];
+const shapes=[
+ [[0,0],[1,0],[0,1],[1,1]],
+ [[0,0],[1,0],[2,0]],
+ [[0,0],[0,1],[0,2]],
+ [[0,0],[1,0],[1,1]],
+ [[0,0],[1,0],[2,0],[2,1]],
+ [[0,0],[0,1],[1,1],[2,1]],
+ [[0,0],[1,0],[2,0],[1,1]],
+ [[0,0],[0,1],[1,1],[1,2]]
+];
+let board, pieces, selected=-1, score=0, sound=true;
+let best=0, busy=false;
+try{best=Number(localStorage.getItem("bodyBlastBest"))||0}catch(e){}
 
-  var N = 8;
-  var GAP = 4;
-  var COLORS = ['#6bbf3a','#8e44ad','#ffd93b','#ff8fa8','#e74c3c','#2ecc71','#f39c12','#5da9e9'];
-
-  var SHAPES = [
-    [[0,0]],
-    [[0,0],[0,1]],
-    [[0,0],[1,0]],
-    [[0,0],[0,1],[0,2]],
-    [[0,0],[1,0],[2,0]],
-    [[0,0],[0,1],[0,2],[0,3]],
-    [[0,0],[1,0],[2,0],[3,0]],
-    [[0,0],[0,1],[1,0],[1,1]],
-    [[0,0],[0,1],[0,2],[1,1]],
-    [[0,1],[1,0],[1,1],[1,2]],
-    [[0,0],[0,1],[0,2],[1,0]],
-    [[0,0],[0,1],[0,2],[1,2]],
-    [[0,0],[1,0],[1,1],[1,2]],
-    [[0,2],[1,0],[1,1],[1,2]],
-    [[0,0],[0,1],[1,1],[1,2]],
-    [[0,1],[0,2],[1,0],[1,1]],
-    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]],
-    [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1]],
-    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,1]],
-    [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2]],
-    [[0,0],[0,1],[1,0],[1,1],[2,0],[2,1],[3,0],[3,1]]
-  ];
-
-  var SPRUECHE_1 = [
-    'Rein damit \u2013 sitzt.                     (das Kl\u00f6tzchen, klar)',
-    'Sch\u00f6n tief gestapelt.                     (tief. gestapelt.)',
-    'Das war knapp, aber es passt.              (genau da, wo es hin soll)',
-    'Ordentlich was reingeschoben.              (ordentlich.)',
-    'Immer sch\u00f6n der Reihe nach.                (erst einer, dann der n\u00e4chste)',
-    'Geht doch. Und wie es geht.                (na also)',
-    'Du legst es genau dahin, wo es hingeh\u00f6rt.  (Zielgenauigkeit ist alles)',
-    'Erst zart, dann bestimmt.                  (das Tempo stimmt)',
-    'Blo\u00df nicht zu fr\u00fch aufh\u00f6ren.               (noch lange nicht fertig)',
-    'Das h\u00e4lt, was es verspricht.               (Volltreffer)',
-    'Nicht zappeln, einfach reinlegen.           (ruhig bleiben)',
-    'Einmal richtig, dann sitzt es.              (einmal reicht)',
-    'Langsam reingefummelt, dann fest.           (erst warm werden)',
-    'Jetzt aber. Bis zum Anschlag.               (kein Millimeter Luft)',
-    'Du dr\u00fcckst es rein, als w\u00e4r\u2019s das Normalste.   (selbstverst\u00e4ndlich)',
-    'So hab ich mir das vorgestellt.              (genau so)',
-    'Na endlich einer, der\u2019s kann.               (endlich)',
-    'Erst schauen, dann scharf zusto\u00dfen.         (Technik ist alles)',
-    'Fester. Noch fester. Ja, genau so.          (fester. ja. genau.)',
-    'Festhalten und durchziehen.                 (nicht loslassen)'
-  ];
-  var SPRUECHE_2 = [
-    'Zweimal hintereinander \u2013 wer kann da mithalten?  (Ausdauer ist alles)',
-    'Du gibst ja gar nicht mehr auf.                    (nicht mal kurz Luft holen)',
-    'Langsam wird es hei\u00df hier.                        (wird eng in der Kiste)',
-    'Nachschlag, und du nimmst ihn gern.                (immer gern)',
-    'Zwei auf einen Streich \u2013 zeig\u2019s ihnen.              (doppelt h\u00e4lt besser)',
-    'So tief kommt sonst keiner.                        (mutig bis zum Boden)',
-    'Du machst keine Pause, oder?                       (keine. gar keine.)',
-    'Erst der eine, jetzt der andere.                   (Reihenfolge einhalten)',
-    'Zweimal voll, kein Millimeter daneben.             (Volllast)',
-    'Was du anpackst, wird ganz gef\u00fcllt.                (alle L\u00fccken zu)',
-    'Sch\u00f6n von hinten nach vorne durch.                (der ganze Bereich)',
-    'Und du h\u00f6rst nicht auf, bis beide leer sind.       (bis beide leer sind)',
-    'Zwei rein, zwei raus. Kein Schwitzen.              (kein Schwitzen)',
-    'Wenn du so weitermachst, wird es schmutzig hier.   (schmutzig.)',
-    'Erst die eine Spalte, dann die n\u00e4chste.            (Spalte f\u00fcr Spalte)'
-  ];
-  var SPRUECHE_3 = [
-    'Dreimal voll in einem Zug \u2013 das ist nicht mehr normal.  (Dreifachbelastung)',
-    'Du wei\u00dft genau, was du tust.                           (und tust es trotzdem)',
-    'Drei auf einmal. Wer soll da noch mitkommen?            (niemand kommt mit)',
-    'Jetzt wird es wirklich ausgelassen.                      (ausgelassen = hemmungslos)',
-    'Drei Linien, alle leer. Das war K\u00f6nnen.                 (und ein bisschen Gl\u00fcck)',
-    'Das ist schon fast unanst\u00e4ndig.                        (fast)',
-    'Dreifach. Einfach so. Ohne mit der Wimper zu zucken.    (ohne eine einzige Wimper)',
-    'Jetzt sch\u00e4mt sich hier aber keiner mehr.                (keiner.)',
-    'Drei auf einen Schlag, und du bist noch nicht satt.      (noch nicht satt)',
-    'Das gibt\u2019s sonst nur zu zweit.                          (nur zu zweit)'
-  ];
-  var SPRUECHE_4 = [
-    'VIER! Du hast alles gegeben.          (alles. wirklich alles.)',
-    'Vier auf einmal \u2013 das ist nicht mehr normal.  (sch\u00f6n abnormal)',
-    'Komplett leer und gl\u00fccklich.            (leer. gl\u00fccklich. beides.)',
-    'Voll geladen und alles in einem Zug.  (Vollgas)',
-    'Vier Linien, kein Rest. Bring mich ins Schwitzen, ja?  (ja.)',
-    'Du h\u00f6rst erst auf, wenn nichts mehr geht.  (nie vorher)',
-    'Vier gleichzeitig. Das schafft nicht jeder.  (wirklich nicht jeder)',
-    'Komplett nass hier unten. Und alles deins.  (alles deins)',
-    'Sag jetzt nicht, dass du m\u00fcde bist.          (bist du nicht)'
-  ];
-  var SPRUECHE_SETZEN = [
-    'Rein damit. Ohne zu fragen.     (ohne zu fragen)',
-    'Jetzt liegt es. Und liegt.      (und liegt.)',
-    'Du klebst fast am Feld.         (fast)',
-    'Noch einer rein, wird immer enger.  (immer enger)',
-    'Schön tief. Tiefer geht nicht.   (tiefer geht wirklich nicht)',
-    'Kein Wackeln. Sauber gesetzt.   (kein Wackeln)',
-    'Du füllst das Feld aus wie ein Profi.  (Profi)',
-    'Wird langsam voll hier unten.   (voll hier unten)',
-    'Erst der Kleine, dann der Große.  (dann der Große)',
-    'Du weißt schon, wo das hinsoll.  (du weißt es)'
-  ];
-
-  var boardEl = document.getElementById('board');
-  var trayEl  = document.getElementById('tray');
-  var ghostEl = document.getElementById('ghost');
-  var scoreEl = document.getElementById('score');
-  var bestEl  = document.getElementById('best');
-  var comboEl = document.getElementById('combo');
-  var overlay = document.getElementById('overlay');
-  var toastEl = document.getElementById('toast');
-
-  var cells = [], grid = [], tray = [];
-  var score = 0, best = 0, comboStreak = 0;
-  var drag = null, over = false, busy = false, talk = true;
-  var toastTimer = null;
-
-  function randInt(n){ return Math.floor(Math.random() * n); }
-  function loadBest(){
-    try { best = parseInt(window.localStorage.getItem('obst_best') || '0', 10) || 0; } catch(e){ best = 0; }
-    bestEl.textContent = best;
+const $=id=>document.getElementById(id);
+function say(t){$("message").textContent=t}
+function updateStats(){
+ $("score").textContent=score;
+ $("best").textContent=best;
+ $("level").textContent=1+Math.floor(score/150);
+}
+function randomShape(){
+ return shapes[Math.floor(Math.random()*shapes.length)]
+}
+function newPieces(){
+ pieces=[randomShape(),randomShape(),randomShape()];
+ selected=-1;
+}
+function restart(){
+ board=Array.from({length:N},()=>Array(N).fill(null));
+ score=0;busy=false;newPieces();
+ say("Wähle einen Block aus und platziere ihn!");
+ updateStats();render();
+}
+function render(){
+ const b=$("board");b.innerHTML="";
+ for(let y=0;y<N;y++){
+  for(let x=0;x<N;x++){
+   const c=document.createElement("div");
+   c.className="cell"+(board[y][x]?" filled":"");
+   c.textContent=board[y][x]||"";
+   c.dataset.x=x;c.dataset.y=y;
+   c.addEventListener("click",()=>place(x,y));
+   b.appendChild(c);
   }
-  function saveBest(){
-    try { window.localStorage.setItem('obst_best', String(best)); } catch(e){}
+ }
+ const holder=$("pieces");holder.innerHTML="";
+ pieces.forEach((shape,i)=>{
+  const p=document.createElement("div");
+  p.className="piece"+(selected===i?" selected":"")+
+   (shape===null?" used":"");
+  if(shape){
+   const w=Math.max(...shape.map(a=>a[0]))+1;
+   const h=Math.max(...shape.map(a=>a[1]))+1;
+   p.style.gridTemplateColumns=`repeat(${w},1fr)`;
+   p.style.gridTemplateRows=`repeat(${h},1fr)`;
+   shape.forEach((pos,j)=>{
+    const tile=document.createElement("div");
+    tile.className="mini";
+    tile.style.gridColumn=pos[0]+1;
+    tile.style.gridRow=pos[1]+1;
+    tile.textContent=labels[(i+j)%labels.length];
+    p.appendChild(tile);
+   });
+   p.onclick=()=>{
+    if(busy)return;
+    selected=i;render();say("Block ausgewählt – jetzt aufs Spielfeld tippen.");
+   };
   }
-
-  function buildBoard(){
-    boardEl.innerHTML = '';
-    boardEl.style.gridTemplateColumns = 'repeat(' + N + ',1fr)';
-    boardEl.style.gridTemplateRows = 'repeat(' + N + ',1fr)';
-    cells = [];
-    for (var r = 0; r < N; r++){
-      var row = [];
-      for (var c = 0; c < N; c++){
-        var d = document.createElement('div');
-        d.className = 'cell';
-        boardEl.appendChild(d);
-        row.push(d);
-      }
-      cells.push(row);
-    }
-  }
-
-  function newGrid(){
-    grid = [];
-    for (var r = 0; r < N; r++){
-      var row = [];
-      for (var c = 0; c < N; c++) row.push(null);
-      grid.push(row);
-    }
-  }
-
-  function paintBoard(){
-    for (var r = 0; r < N; r++){
-      for (var c = 0; c < N; c++){
-        var el = cells[r][c], col = grid[r][c];
-        el.classList.remove('pop','hint');
-        if (col){ el.classList.add('filled'); el.style.background = col; }
-        else { el.classList.remove('filled'); el.style.background = ''; }
-      }
-    }
-  }
-
-  function pieceDims(shape){
-    var w = 0, h = 0;
-    for (var i = 0; i < shape.length; i++){
-      if (shape[i][1] + 1 > w) w = shape[i][1] + 1;
-      if (shape[i][0] + 1 > h) h = shape[i][0] + 1;
-    }
-    return { w: w, h: h };
-  }
-  function hasCell(shape, r, c){
-    for (var i = 0; i < shape.length; i++) if (shape[i][0] === r && shape[i][1] === c) return true;
-    return false;
-  }
-  function countFilled(){
-    var n = 0;
-    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (grid[r][c]) n++;
-    return n;
-  }
-  function newPiece(){
-    var pool = SHAPES;
-    if (countFilled() / (N * N) > 0.58){
-      var small = [];
-      for (var i = 0; i < SHAPES.length; i++) if (SHAPES[i].length <= 5) small.push(SHAPES[i]);
-      if (small.length) pool = small;
-    }
-    return { shape: pool[randInt(pool.length)], color: COLORS[randInt(COLORS.length)], used: false };
-  }
-
-  // Zellgroesse der Auswahl: fester Rahmen, nie 0.
-  function cellSizeForTray(w, h){
-    var trayW = trayEl.getBoundingClientRect().width;
-    if (!trayW || trayW < 60) trayW = Math.min(window.innerWidth || 360, 430) - 24;
-    var maxW = (trayW / 3) - 20;
-    var maxH = 76;
-    var cs = Math.floor(Math.min(maxW / w, maxH / h));
-    if (!isFinite(cs) || cs < 12) cs = 12;
-    return Math.max(12, Math.min(cs, 28));
-  }
-
-  function renderTray(){
-    trayEl.innerHTML = '';
-    for (var i = 0; i < 3; i++){
-      var slot = document.createElement('div');
-      slot.className = 'slot';
-      slot.setAttribute('data-slot', String(i));
-      var p = tray[i];
-      if (!p || p.used){ slot.className = 'slot used'; trayEl.appendChild(slot); continue; }
-
-      var d = pieceDims(p.shape);
-      var cs = cellSizeForTray(d.w, d.h);
-      var pieceEl = document.createElement('div');
-      pieceEl.className = 'piece';
-      pieceEl.setAttribute('data-slot', String(i));
-      pieceEl.style.gridTemplateColumns = 'repeat(' + d.w + ',' + cs + 'px)';
-      pieceEl.style.gridTemplateRows = 'repeat(' + d.h + ',' + cs + 'px)';
-      for (var r = 0; r < d.h; r++){
-        for (var c = 0; c < d.w; c++){
-          var cellEl = document.createElement('div');
-          cellEl.className = 'pcell';
-          cellEl.style.width = cs + 'px';
-          cellEl.style.height = cs + 'px';
-          cellEl.style.background = hasCell(p.shape, r, c) ? p.color : 'transparent';
-          pieceEl.appendChild(cellEl);
-        }
-      }
-      slot.appendChild(pieceEl);
-      trayEl.appendChild(slot);
-    }
-  }
-
-  function refillTray(){
-    tray = [newPiece(), newPiece(), newPiece()];
-    renderTray();
-  }
-
-  function canPlace(shape, dr, dc){
-    for (var i = 0; i < shape.length; i++){
-      var r = dr + shape[i][0], c = dc + shape[i][1];
-      if (r < 0 || c < 0 || r >= N || c >= N) return false;
-      if (grid[r][c]) return false;
-    }
-    return true;
-  }
-  function anyPlacement(shape){
-    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (canPlace(shape, r, c)) return true;
-    return false;
-  }
-
-  function cellSizeOnBoard(){
-    var w = boardEl.getBoundingClientRect().width - 12;
-    return (w - GAP * (N - 1)) / N;
-  }
-
-  function showSpruch(text){
-    if (!talk) return;
-    var haupt = text, klammer = '';
-    var m = text.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
-    if (m){ haupt = m[1].trim(); klammer = m[2].trim(); }
-    toastEl.innerHTML = '';
-    var t1 = document.createElement('div');
-    t1.textContent = haupt;
-    toastEl.appendChild(t1);
-    if (klammer){
-      var t2 = document.createElement('span');
-      t2.className = 'small';
-      t2.textContent = klammer;
-      toastEl.appendChild(t2);
-    }
-    toastEl.classList.add('show');
-    toastEl.classList.remove('pulse');
-    void toastEl.offsetWidth;
-    toastEl.classList.add('pulse');
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
-  }
-
-  function addScore(n){
-    score += n;
-    scoreEl.textContent = score;
-    if (score > best){ best = score; bestEl.textContent = best; saveBest(); }
-  }
-
-  function clearLines(){
-    var fullRows = [], fullCols = [];
-    for (var r = 0; r < N; r++){
-      var ok = true;
-      for (var c = 0; c < N; c++) if (!grid[r][c]) { ok = false; break; }
-      if (ok) fullRows.push(r);
-    }
-    for (var c2 = 0; c2 < N; c2++){
-      var ok2 = true;
-      for (var r2 = 0; r2 < N; r2++) if (!grid[r2][c2]) { ok2 = false; break; }
-      if (ok2) fullCols.push(c2);
-    }
-    var lines = fullRows.length + fullCols.length;
-    if (lines === 0){ comboStreak = 0; comboEl.textContent = 'leer'; return 0; }
-
-    comboStreak++;
-    var base = 10 * N, bonus = 0;
-    if (lines === 2) bonus = 40;
-    else if (lines === 3) bonus = 100;
-    else if (lines >= 4) bonus = 200 + (lines - 4) * 80;
-    var mult = 1 + Math.min(comboStreak - 1, 6) * 0.25;
-    score += Math.round((lines * base + bonus) * mult);
-    if (score > best){ best = score; saveBest(); }
-    scoreEl.textContent = score;
-    bestEl.textContent = best;
-    comboEl.textContent = lines + (lines === 1 ? ' Linie' : ' Linien') + (comboStreak > 1 ? ' \u00d7' + comboStreak : '');
-
-    var pool = (lines >= 4) ? SPRUECHE_4 : (lines === 3 ? SPRUECHE_3 : (lines === 2 ? SPRUECHE_2 : SPRUECHE_1));
-    var spruch = pool[randInt(pool.length)];
-    if (comboStreak > 1) spruch += '  \u2013 und du machst einfach weiter (x' + comboStreak + ')';
-    showSpruch(spruch);
-
-    var toClear = [];
-    for (var i = 0; i < fullRows.length; i++)
-      for (var j = 0; j < N; j++) toClear.push([fullRows[i], j]);
-    for (var k = 0; k < fullCols.length; k++)
-      for (var l = 0; l < N; l++) toClear.push([l, fullCols[k]]);
-
-    for (var t = 0; t < toClear.length; t++) cells[toClear[t][0]][toClear[t][1]].classList.add('pop');
-    window.setTimeout(function(){
-      for (var t2 = 0; t2 < toClear.length; t2++){
-        var rr = toClear[t2][0], cc = toClear[t2][1];
-        grid[rr][cc] = null;
-        var el = cells[rr][cc];
-        el.classList.remove('pop','filled');
-        el.style.background = '';
-      }
-    }, 260);
-    return lines;
-  }
-
-  function place(slotIndex, shape, color, dr, dc){
-    busy = true;
-    for (var i = 0; i < shape.length; i++){
-      var r = dr + shape[i][0], c = dc + shape[i][1];
-      grid[r][c] = color;
-      cells[r][c].classList.add('filled');
-      cells[r][c].style.background = color;
-    }
-    tray[slotIndex].used = true;
-    addScore(shape.length);
-
-    var cleared = clearLines();
-    if (cleared === 0 && Math.random() < 0.16){
-      showSpruch('\u2026 ' + SPRUECHE_SETZEN[randInt(SPRUECHE_SETZEN.length)]);
-    }
-
-    var remaining = 0;
-    for (var j = 0; j < tray.length; j++) if (!tray[j].used) remaining++;
-
-    window.setTimeout(function(){
-      if (remaining === 0){ refillTray(); }
-      else { renderTray(); }
-      busy = false;
-      checkGameOver();
-    }, cleared > 0 ? 320 : 90);
-  }
-
-  function checkGameOver(){
-    if (over) return;
-    var alive = 0;
-    for (var i = 0; i < tray.length; i++){
-      if (tray[i].used) continue;
-      alive++;
-      if (anyPlacement(tray[i].shape)) return;
-    }
-    if (alive === 0) return;
-    over = true;
-    document.getElementById('ovScore').textContent = score + ' Punkte';
-    var b = document.getElementById('ovBest');
-    if (score > 0 && score >= best){ b.textContent = 'Neuer Rekord!'; b.className = 'new'; }
-    else { b.textContent = 'Rekord: ' + best; b.className = ''; }
-    overlay.classList.add('show');
-  }
-
-  function reset(){
-    newGrid();
-    score = 0; comboStreak = 0; over = false; busy = false; drag = null;
-    scoreEl.textContent = '0';
-    comboEl.textContent = 'leer';
-    overlay.classList.remove('show');
-    toastEl.classList.remove('show');
-    ghostEl.classList.remove('on');
-    paintBoard();
-    refillTray();
-  }
-
-  // ---------- Ziehen ----------
-  function pos(e){
-    if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
-    return { x: e.clientX || 0, y: e.clientY || 0 };
-  }
-
-  var hintList = [];
-  function clearHints(){
-    for (var i = 0; i < hintList.length; i++){
-      if (hintList[i] && hintList[i].classList) hintList[i].classList.remove('hint');
-    }
-    hintList.length = 0;
-  }
-
-  function buildGhost(shape, color, cs){
-    ghostEl.innerHTML = '';
-    var d = pieceDims(shape);
-    ghostEl.style.gridTemplateColumns = 'repeat(' + d.w + ',' + cs + 'px)';
-    ghostEl.style.gridTemplateRows = 'repeat(' + d.h + ',' + cs + 'px)';
-    for (var r = 0; r < d.h; r++){
-      for (var c = 0; c < d.w; c++){
-        var g = document.createElement('div');
-        g.className = 'gcell';
-        g.style.width = cs + 'px';
-        g.style.height = cs + 'px';
-        g.style.background = hasCell(shape, r, c) ? color : 'transparent';
-        ghostEl.appendChild(g);
-      }
-    }
-  }
-
-  function startDrag(e, pieceEl, idx){
-    if (over || busy || drag) return;
-    var p = tray[idx];
-    if (!p || p.used) return;
-    e.preventDefault();
-    var pt = pos(e);
-    var rect = pieceEl.getBoundingClientRect();
-    var d = pieceDims(p.shape);
-    drag = {
-      idx: idx, shape: p.shape, color: p.color,
-      w: d.w, h: d.h,
-      cs: cellSizeOnBoard(),
-      grabX: pt.x - rect.left,
-      grabY: pt.y - rect.top,
-      trayCs: rect.width / d.w,
-      slotEl: pieceEl.parentNode,
-      r: null, c: null
-    };
-    if (drag.slotEl) drag.slotEl.classList.add('dragging');
-    buildGhost(p.shape, p.color, drag.cs);
-    ghostEl.classList.add('on');
-    drag.lastR = null; drag.lastC = null; drag.moved = false;
-    moveDrag(e);
-  }
-
-  var rafPending = false, lastEvent = null;
-  function moveDrag(e){
-    if (!drag) return;
-    if (e && e.preventDefault) e.preventDefault();
-    lastEvent = e;
-    if (rafPending) return;
-    rafPending = true;
-    window.requestAnimationFrame(function(){
-      rafPending = false;
-      doMove(lastEvent);
-    });
-  }
-
-  function doMove(e){
-    if (!drag || !e) return;
-    var pt = pos(e);
-    var s = drag.cs, gap = GAP;
-    var scale = drag.trayCs > 0 ? (s / drag.trayCs) : 1;
-    var fx = pt.x - drag.grabX * scale;
-    var fy = pt.y - drag.grabY * scale;
-    var br = boardEl.getBoundingClientRect();
-    var pad = 6;
-    var dr = Math.round((fy - br.top - pad) / (s + gap));
-    var dc = Math.round((fx - br.left - pad) / (s + gap));
-    drag.r = dr; drag.c = dc;
-
-    var gw = drag.w * s + (drag.w - 1) * gap;
-    var gh = drag.h * s + (drag.h - 1) * gap;
-    ghostEl.style.left = (br.left + pad + dc * (s + gap) + gw / 2) + 'px';
-    ghostEl.style.top  = (br.top  + pad + dr * (s + gap) + gh / 2) + 'px';
-
-    if (dr === drag.lastR && dc === drag.lastC && drag.moved) return;
-    drag.lastR = dr; drag.lastC = dc;
-    drag.moved = true;
-    clearHints();
-    if (canPlace(drag.shape, dr, dc)){
-      for (var i = 0; i < drag.shape.length; i++){
-        var rr = dr + drag.shape[i][0], cc = dc + drag.shape[i][1];
-        var el = cells[rr][cc];
-        el.classList.add('hint');
-        hintList.push(el);
-      }
-    }
-  }
-
-  function endDrag(e){
-    if (!drag) return;
-    var d = drag;
-    drag = null;
-    if (d.slotEl) d.slotEl.classList.remove('dragging');
-    ghostEl.classList.remove('on');
-    ghostEl.innerHTML = '';
-    clearHints();
-    if (d.r !== null && d.c !== null && canPlace(d.shape, d.r, d.c)){
-      place(d.idx, d.shape, d.color, d.r, d.c);
-    }
-  }
-
-  // ---------- Ereignisse ----------
-  function findPiece(target){
-    while (target && target !== document.body){
-      if (target.classList && target.classList.contains('piece')) return target;
-      target = target.parentNode;
-    }
-    return null;
-  }
-
-  function onDown(e){
-    var pieceEl = findPiece(e.target);
-    if (!pieceEl) return;
-    var idx = parseInt(pieceEl.getAttribute('data-slot'), 10);
-    if (isNaN(idx)) return;
-    startDrag(e, pieceEl, idx);
-  }
-
-  trayEl.addEventListener('mousedown', onDown);
-  trayEl.addEventListener('touchstart', onDown, {passive:false});
-  document.addEventListener('mousemove', moveDrag);
-  document.addEventListener('touchmove', moveDrag, {passive:false});
-  document.addEventListener('mouseup', endDrag);
-  document.addEventListener('touchend', endDrag);
-  document.addEventListener('touchcancel', endDrag);
-
-  document.getElementById('restart').addEventListener('click', reset);
-  document.getElementById('ovBtn').addEventListener('click', reset);
-
-  var talkBtn = document.getElementById('talkBtn');
-  talkBtn.addEventListener('click', function(){
-    talk = !talk;
-    talkBtn.textContent = talk ? 'an' : 'aus';
-    if (!talk) toastEl.classList.remove('show');
-  });
-
-  var sizeBtn = document.getElementById('sizeBtn');
-  sizeBtn.addEventListener('click', function(){
-    N = (N === 8) ? 6 : (N === 6 ? 10 : 8);
-    sizeBtn.innerHTML = N + ' &times; ' + N;
-    // alles sauber zuruecksetzen, sonst bleibt ein alter Zieh-Zustand haengen
-    drag = null;
-    over = false;
-    busy = false;
-    ghostEl.classList.remove('on');
-    ghostEl.innerHTML = '';
-    boardEl.innerHTML = '';
-    buildBoard();
-    reset();
-    window.setTimeout(function(){ renderTray(); }, 30);
-  });
-
-  window.addEventListener('resize', function(){ renderTray(); });
-  window.addEventListener('orientationchange', function(){ window.setTimeout(renderTray, 120); });
-  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
-
-  // Start
-  loadBest();
-  buildBoard();
-  reset();
-  // Nachlauf, falls das Layout erst nach dem ersten Zeichnen steht
-  window.setTimeout(function(){ renderTray(); }, 80);
-  window.setTimeout(function(){ renderTray(); }, 400);
-})();
+  holder.appendChild(p);
+ });
+ updateStats();
+}
+function fits(shape,x,y){
+ return shape.every(([dx,dy])=>
+  x+dx<N&&y+dy<N&&x+dx>=0&&y+dy>=0&&!board[y+dy][x+dx]
+ );
+}
+function place(x,y){
+ if(busy)return;
+ if(selected<0||!pieces[selected]){
+  say("Wähle zuerst einen Block aus!");return;
+ }
+ const shape=pieces[selected];
+ if(!fits(shape,x,y)){
+  say("Hier passt der Block leider nicht hin!");
+  return;
+ }
+ shape.forEach(([dx,dy],i)=>{
+  board[y+dy][x+dx]=labels[(selected+i)%labels.length];
+ });
+ score+=shape.length;
+ pieces[selected]=null;selected=-1;
+ playTone(420,.07);
+ render();
+ const lines=findLines();
+ if(lines.rows.length||lines.cols.length){
+  busy=true;
+  const cells=new Set();
+  lines.rows.forEach(y=>{for(let x=0;x<N;x++)cells.add(y*N+x)});
+  lines.cols.forEach(x=>{for(let y=0;y<N;y++)cells.add(y*N+x)});
+  const elements=[...$("board").children];
+  cells.forEach(i=>elements[i].classList.add("clearing"));
+  burst();
+  toast("+"+(lines.rows.length+lines.cols.length)*10+" BONUS! ✨");
+  setTimeout(()=>{
+   lines.rows.forEach(y=>board[y].fill(null));
+   lines.cols.forEach(x=>{for(let y=0;y<N;y++)board[y][x]=null});
+   score+=(lines.rows.length+lines.cols.length)*10;
+   busy=false;afterMove();
+  },330);
+ }else afterMove();
+}
+function findLines(){
+ const rows=[],cols=[];
+ for(let y=0;y<N;y++)if(board[y].every(Boolean))rows.push(y);
+ for(let x=0;x<N;x++)if(board.every(r=>r[x]))cols.push(x);
+ return {rows,cols};
+}
+function afterMove(){
+ if(pieces.every(p=>p===null))newPieces();
+ if(score>best){
+  best=score;
+  try{localStorage.setItem("bodyBlastBest",best)}catch(e){}
+ }
+ render();
+ if(!hasMoves()){
+  say("Game Over – du hast "+score+" Punkte geschafft!");
+  setTimeout(()=>alert("GAME OVER! 💗\nDeine Punkte: "+score),100);
+ }else say("Sehr gut! Weiter geht's! ✨");
+}
+function hasMoves(){
+ return pieces.some(shape=>{
+  if(!shape)return false;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)
+   if(fits(shape,x,y))return true;
+  return false;
+ });
+}
+function toast(text){
+ const t=document.createElement("div");
+ t.className="toast";t.textContent=text;
+ document.body.appendChild(t);
+ setTimeout(()=>t.remove(),850);
+}
+function burst(){
+ const box=$("effects");
+ for(let i=0;i<32;i++){
+  const p=document.createElement("i");
+  p.className="particle";
+  p.style.left=(35+Math.random()*30)+"vw";
+  p.style.top=(35+Math.random()*30)+"vh";
+  p.style.setProperty("--x",(Math.random()-.5)*260+"px");
+  p.style.setProperty("--y",(Math.random()-.5)*260+"px");
+  box.appendChild(p);setTimeout(()=>p.remove(),750);
+ }
+}
+let audio;
+function playTone(freq,duration){
+ if(!sound)return;
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.frequency.value=freq;osc.type="sine";
+  gain.gain.setValueAtTime(.07,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  osc.connect(gain);gain.connect(audio.destination);
+  osc.start();osc.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+function toggleSound(){
+ sound=!sound;
+ $("soundBtn").textContent=sound?"🔊 Sound an":"🔇 Sound aus";
+ if(sound)playTone(600,.1);
+}
+restart();
 </script>
 </body>
 </html>
