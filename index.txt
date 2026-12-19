@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Block Blast: Obst- und Gemüseabteilung</title>
+<style>
+  :root{
+    --bg:#101426;
+    --panel:#1b2140;
+    --cell:#252c4f;
+    --cell2:#2c3560;
+    --text:#eef1ff;
+    --accent:#6c8cff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 50% -10%, #1d2a5c 0%, var(--bg) 60%);
+    color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;flex-direction:column;align-items:center;
+    padding:14px 12px 26px;
+    user-select:none;
+    overflow-x:hidden;
+  }
+  h1{
+    font-size:clamp(20px,5vw,30px);
+    letter-spacing:.5px;
+    margin:4px 0 10px;
+    background:linear-gradient(90deg,#7ea6ff,#c49bff 55%,#ff9ec4);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+    font-weight:800;
+  }
+  .hud{
+    width:min(94vw,430px);
+    display:flex;gap:10px;justify-content:space-between;align-items:stretch;
+    margin-bottom:12px;
+  }
+  .stat{
+    flex:1;background:var(--panel);border:1px solid #2f3a6e;border-radius:14px;
+    padding:8px 10px;text-align:center;
+  }
+  .stat .label{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#9aa6d8}
+  .stat .value{font-size:clamp(17px,4.4vw,22px);font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .value.small{font-size:clamp(14px,3.6vw,17px)}
+
+  #boardWrap{position:relative}
+  #board{
+    width:min(94vw,430px);height:min(94vw,430px);
+    background:var(--panel);
+    border:1px solid #2f3a6e;
+    border-radius:18px;
+    padding:6px;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    gap:4px;
+    touch-action:none;
+  }
+  .cell{
+    border-radius:7px;
+    background:var(--cell);
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);
+    transition:background .18s ease;
+  }
+  .cell.filled{
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.22);
+  }
+  .cell.pop{animation:pop .26s ease forwards}
+  @keyframes pop{
+    0%{transform:scale(1);filter:brightness(1)}
+    45%{transform:scale(1.28);filter:brightness(2.2)}
+    100%{transform:scale(0);opacity:0;filter:brightness(2.6)}
+  }
+  .cell.hint{outline:2px solid rgba(255,255,255,.55);outline-offset:-2px}
+  .cell.bad{background:#7a2b3c !important}
+
+  .tray{
+    width:min(94vw,430px);
+    margin-top:16px;
+    display:flex;gap:10px;
+    background:var(--panel);
+    border:1px solid #2f3a6e;
+    border-radius:18px;
+    padding:12px 10px;
+    min-height:104px;
+    align-items:center;justify-content:space-around;
+  }
+  .slot{
+    flex:1;display:flex;align-items:center;justify-content:center;
+    height:88px;border-radius:12px;
+    transition:opacity .2s, transform .2s;
+  }
+  .slot.dragging{opacity:.32}
+  .slot.used{opacity:0;pointer-events:none}
+  .piece{
+    display:grid;gap:4px;
+    cursor:grab;
+    touch-action:none;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));
+  }
+  .pcell{border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28), inset 0 2px 0 rgba(255,255,255,.22)}
+
+  #ghost{
+    position:fixed;left:0;top:0;pointer-events:none;z-index:50;
+    display:grid;gap:4px;opacity:.85;
+    transform:translate(-50%,-50%);
+  }
+  #ghost .gcell{border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.28)}
+
+  .footer2{
+    width:min(94vw,430px);margin-top:12px;display:flex;align-items:center;gap:8px;
+  }
+  .footer2 .optlabel{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#9aa6d8}
+  .footer2 button{flex:0 0 auto;padding:8px 14px;font-size:14px}
+  .footer2 #sizeBtn{margin-right:auto}
+
+  .footer{
+    width:min(94vw,430px);
+    margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  }
+  button{
+    font:inherit;font-weight:700;cursor:pointer;
+    background:var(--panel);color:var(--text);
+    border:1px solid #3a4681;border-radius:12px;
+    padding:11px 16px;
+  }
+  button:active{transform:translateY(1px)}
+  .hintText{font-size:12.5px;color:#8f9bcd;line-height:1.45}
+
+  #toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,24px);
+    background:rgba(20,26,50,.95);border:1px solid #4a58a0;border-radius:14px;
+    padding:12px 18px;font-weight:700;font-size:15px;color:#ffd479;
+    opacity:0;pointer-events:none;transition:all .25s ease;z-index:60;
+    max-width:84vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  #overlay{
+    position:fixed;inset:0;background:rgba(8,11,24,.82);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:100;
+    backdrop-filter:blur(3px);
+  }
+  #overlay.show{display:flex}
+  .card{
+    background:var(--panel);border:1px solid #3a4681;border-radius:20px;
+    padding:24px 22px;max-width:340px;width:100%;text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+  .card h2{margin:0 0 8px;font-size:24px}
+  .card p{margin:6px 0 4px;color:#b9c2ec;font-size:14.5px;line-height:1.5}
+  .card .big{font-size:34px;font-weight:800;margin:10px 0 2px;color:#ffd479}
+  .card .new{color:#8fe6a8;font-weight:700}
+  .card button{margin-top:16px;width:100%;background:linear-gradient(90deg,#5b7bff,#9d6bff);border:none}
+</style>
+</head>
+<body>
+  <h1>OBST- &amp; GEMÜSEABTEILUNG</h1>
+
+  <div class="hud">
+    <div class="stat"><div class="label">Punkte</div><div class="value" id="score">0</div></div>
+    <div class="stat"><div class="label">Rekord</div><div class="value small" id="best">0</div></div>
+    <div class="stat"><div class="label">Ladung</div><div class="value small" id="combo">–</div></div>
+  </div>
+
+  <div id="boardWrap"><div id="board"></div></div>
+
+  <div class="tray" id="tray"></div>
+
+  <div class="footer2">
+    <span class="optlabel">Feld</span>
+    <button id="sizeBtn" type="button">8 &#215; 8</button>
+    <span class="optlabel">Sprüche</span>
+    <button id="talkBtn" type="button">an</button>
+  </div>
+
+  <div class="footer">
+    <div class="hintText">Reingreifen und aufs Feld legen.<br>Volle Reihe oder Spalte macht Platz.<br><span style="color:#c58be0">Klammer-Text = doppeldeutig gemeint.</span></div>
+    <button id="restart" type="button">Neu starten</button>
+  </div>
+
+  <div id="ghost"></div>
+  <div id="toast"></div>
+
+  <div id="overlay">
+    <div class="card">
+      <h2 id="ovTitle">Kein Zug mehr</h2>
+      <p>Keiner der Blöcke passt noch rein. Du hast das Feld ordentlich gefüllt – jetzt ist es zu eng.</p>
+      <div class="big" id="ovScore">0</div>
+      <p id="ovBest"></p>
+      <button id="ovBtn" type="button">Nochmal spielen</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  var N = 8;
+  var N_DEFAULT = 8;
+  var COLORS = ['#6bbf3a','#8e44ad','#ffd93b','#ff8fa8','#e74c3c','#2ecc71','#f39c12','#5da9e9'];
+  // Freche Sprüche beim Räumen. Jeder offiziell übers Klötzchen,
+  // anders lesbar. Klammer = was gemeint ist.
+  var SPRUECHE_1 = [
+    'Rein damit – sitzt.                     (das Klötzchen, klar)',
+    'Schön tief gestapelt.                     (tief. gestapelt.)',
+    'Das war knapp, aber es passt.              (genau da, wo es hin soll)',
+    'Ordentlich was reingeschoben.              (ordentlich.)',
+    'Immer schön der Reihe nach.                (erst einer, dann der nächste)',
+    'Geht doch. Und wie es geht.                (na also)',
+    'Du legst es genau dahin, wo es hingehört.  (Zielgenauigkeit ist alles)',
+    'Erst zart, dann bestimmt.                  (das Tempo stimmt)',
+    'Bloß nicht zu früh aufhören.               (noch lange nicht fertig)',
+    'Das hält, was es verspricht.               (Volltreffer)',
+    'Nicht zappeln, einfach reinlegen.           (ruhig bleiben)',
+    'Einmal richtig, dann sitzt es.              (Einma reicht)',
+    'Langsam reingefummelt, dann fest.           (erst warm werden)',
+    'Jetzt aber. Bis zum Anschlag.               (kein Millimeter Luft)',
+    'Du drückst es rein, als wär’s das Normalste.   (selbstverständlich)',
+    'So hab ich mir das vorgestellt.              (genau so)',
+    'Na endlich einer, der’s kann.               (endlich)',
+    'Erst schauen, dann scharf zustoßen.         (Technik ist alles)',
+    'Fester. Noch fester. Ja, genau so.          (fester. ja. genau.)',
+    'Festhalten und durchziehen.                 (nicht loslassen)'
+  ];
+  var SPRUECHE_2 = [
+    'Zweimal hintereinander – wer kann da mithalten?  (Ausdauer ist alles)',
+    'Du gibst ja gar nicht mehr auf.                    (nicht mal kurz Luft holen)',
+    'Langsam wird es heiß hier.                        (wird eng in der Kiste)',
+    'Nachschlag, und du nimmst ihn gern.                (immer gern)',
+    'Zwei auf einen Streich – zeig’s ihnen.              (doppelt hält besser)',
+    'So tief kommt sonst keiner.                        (mutig bis zum Boden)',
+    'Du machst keine Pause, oder?                       (keine. gar keine.)',
+    'Erst der eine, jetzt der andere.                   (Reihenfolge einhalten)',
+    'Zweimal voll, kein Millimeter daneben.             (Volllast)',
+    'Was du anpackst, wird ganz gefüllt.                (alle Lücken zu)',
+    'Schön von hinten nach vorne durch.                (der ganze Bereich)',
+    'Und du hörst nicht auf, bis beide leer sind.       (bis beide leer sind)',
+    'Zwei rein, zwei raus. Kein Schwitzen.              (kein Schwitzen)',
+    'Wenn du so weitermachst, wird es schmutzig hier.   (schmutzig.)',
+    'Erst die eine Spalte, dann die nächste.            (Spalte für Spalte)'
+  ];
+  var SPRUECHE_3 = [
+    'Dreimal voll in einem Zug – das ist nicht mehr normal.  (Dreifachbelastung)',
+    'Du weißt genau, was du tust.                           (und tust es trotzdem)',
+    'Drei auf einmal. Wer soll da noch mitkommen?            (niemand kommt mit)',
+    'Jetzt wird es wirklich ausgelassen.                      (ausgelassen = hemmungslos)',
+    'Drei Linien, alle leer. Das war Können.                 (und ein bisschen Glück)',
+    'Das ist schon fast unanständig.                        (fast)',
+    'Dreifach. Einfach so. Ohne mit der Wimper zu zucken.    (ohne eine einzige Wimper)',
+    'Jetzt schämt sich hier aber keiner mehr.                (keiner.)',
+    'Drei auf einen Schlag, und du bist noch nicht satt.      (noch nicht satt)',
+    'Das gibt’s sonst nur zu zweit.                          (nur zu zweit)'
+  ];
+  var SPRUECHE_4 = [
+    'VIER! Du hast alles gegeben.          (alles. wirklich alles.)',
+    'Vier auf einmal – das ist nicht mehr normal.  (schön abnormal)',
+    'Komplett leer und glücklich.            (leer. glücklich. beides.)',
+    'Voll geladen und alles in einem Zug.  (Vollgas)',
+    'Vier Linien, kein Rest. Bring mich ins Schwitzen, ja?  (ja.)',
+    'Du hörst erst auf, wenn nichts mehr geht.  (nie vorher)',
+    'Vier gleichzeitig. Das schafft nicht jeder.  (wirklich nicht jeder)',
+    'Komplett nass hier unten. Und alles deins.  (alles deins)',
+    'Sag jetzt nicht, dass du müde bist.         (bist du nicht)'
+  ];
+  var boardEl = document.getElementById('board');
+  var trayEl  = document.getElementById('tray');
+  var ghostEl = document.getElementById('ghost');
+  var scoreEl = document.getElementById('score');
+  var bestEl  = document.getElementById('best');
+  var comboEl = document.getElementById('combo');
+  var overlay = document.getElementById('overlay');
+
+  var cells = [];          // DOM cells
+  var grid = [];           // color or null
+  var tray = [];           // {shape, color, used}
+  var score = 0, best = 0, comboStreak = 0;
+  var drag = null;         // {slotIndex, shape, color, w, h, cellPx, offR, offC}
+  var over = false;
+  var talk = true;
+  var busy = false;        // animation lock
+
+  function loadBest(){
+    try { best = parseInt(localStorage.getItem('blockblast_best') || '0', 10) || 0; }
+    catch(e){ best = 0; }
+    bestEl.textContent = best;
+  }
+  function saveBest(){
+    try { localStorage.setItem('blockblast_best', String(best)); } catch(e){}
+  }
+
+  function buildBoard(){
+    boardEl.innerHTML = '';
+    cells = [];
+    for (var r = 0; r < N; r++){
+      cells.push([]);
+      for (var c = 0; c < N; c++){
+        var d = document.createElement('div');
+        d.className = 'cell';
+        d.dataset.r = r; d.dataset.c = c;
+        boardEl.appendChild(d);
+        cells[r].push(d);
+      }
+    }
+  }
+
+  function reset(){
+    grid = [];
+    for (var r = 0; r < N; r++){
+      grid.push([]);
+      for (var c = 0; c < N; c++) grid[r].push(null);
+    }
+    score = 0; comboStreak = 0; over = false; busy = false;
+    scoreEl.textContent = '0';
+    comboEl.textContent = 'leer';
+    overlay.classList.remove('show');
+    paintBoard();
+    refillTray(true);
+  }
+
+  function paintBoard(){
+    for (var r = 0; r < N; r++){
+      for (var c = 0; c < N; c++){
+        var el = cells[r][c];
+        var col = grid[r][c];
+        el.classList.remove('pop','hint','bad');
+        if (col){ el.classList.add('filled'); el.style.background = col; }
+        else { el.classList.remove('filled'); el.style.background = ''; }
+      }
+    }
+  }
+
+  function randInt(n){ return Math.floor(Math.random() * n); }
+
+  function newPiece(){
+    // gewichtet: kleine Formen etwas häufiger, wenn das Feld voll wird
+    var filledRatio = countFilled() / (N * N);
+    var pool = SHAPES;
+    if (filledRatio > 0.55){
+      pool = SHAPES.filter(function(s){ return s.length <= 5; });
+      if (!pool.length) pool = SHAPES;
+    }
+    var shape = pool[randInt(pool.length)];
+    var color = COLORS[randInt(COLORS.length)];
+    return { shape: shape, color: color, used: false };
+  }
+
+  function countFilled(){
+    var n = 0;
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (grid[r][c]) n++;
+    return n;
+  }
+
+  function refillTray(initial){
+    tray = [];
+    for (var i = 0; i < 3; i++) tray.push(newPiece());
+    renderTray();
+    if (!initial) checkGameOverSoon();
+  }
+
+  function pieceDims(shape){
+    var w = 0, h = 0;
+    for (var i = 0; i < shape.length; i++){
+      if (shape[i][1] + 1 > w) w = shape[i][1] + 1;
+      if (shape[i][0] + 1 > h) h = shape[i][0] + 1;
+    }
+    return { w: w, h: h };
+  }
+
+  function renderTray(){
+    trayEl.innerHTML = '';
+    for (var i = 0; i < 3; i++){
+      var slot = document.createElement('div');
+      slot.className = 'slot';
+      slot.dataset.slot = i;
+      var p = tray[i];
+      if (!p || p.used){ slot.classList.add('used'); trayEl.appendChild(slot); continue; }
+
+      var d = pieceDims(p.shape);
+      var cs = cellSizeForTray(d.w, d.h);
+      var pieceEl = document.createElement('div');
+      pieceEl.className = 'piece';
+      pieceEl.style.gridTemplateColumns = 'repeat(' + d.w + ', ' + cs + 'px)';
+      pieceEl.style.gridTemplateRows = 'repeat(' + d.h + ', ' + cs + 'px)';
+      pieceEl.dataset.slot = i;
+      for (var r = 0; r < d.h; r++){
+        for (var c = 0; c < d.w; c++){
+          var cellEl = document.createElement('div');
+          cellEl.className = 'pcell';
+          cellEl.style.width = cs + 'px';
+          cellEl.style.height = cs + 'px';
+          if (hasCell(p.shape, r, c)) cellEl.style.background = p.color;
+          else cellEl.style.background = 'transparent';
+          cellEl.dataset.r = r; cellEl.dataset.c = c;
+          pieceEl.appendChild(cellEl);
+        }
+      }
+      slot.appendChild(pieceEl);
+      trayEl.appendChild(slot);
+    }
+  }
+
+  function hasCell(shape, r, c){
+    for (var i = 0; i < shape.length; i++) if (shape[i][0] === r && shape[i][1] === c) return true;
+    return false;
+  }
+
+  function cellSizeForTray(w, h){
+    var maxW = (trayEl.clientWidth || 400) / 3 - 26;
+    var maxH = 88 - 8;
+    var cs = Math.floor(Math.min(maxW / w, maxH / h));
+    return Math.max(13, Math.min(cs, 30));
+  }
+
+  function cellSizeOnBoard(){
+    var inner = boardEl.clientWidth - 12; // padding 6 links+rechts
+    return (inner - GAP * (N - 1)) / N;
+  }
+
+  function canPlace(shape, dr, dc){
+    for (var i = 0; i < shape.length; i++){
+      var r = dr + shape[i][0], c = dc + shape[i][1];
+      if (r < 0 || c < 0 || r >= N || c >= N) return false;
+      if (grid[r][c]) return false;
+    }
+    return true;
+  }
+
+  function anyPlacement(shape){
+    for (var r = 0; r < N; r++)
+      for (var c = 0; c < N; c++)
+        if (canPlace(shape, r, c)) return { r: r, c: c };
+    return null;
+  }
+
+  function setGhost(shape, dr, dc, size){
+    ghostEl.innerHTML = '';
+    var d = pieceDims(shape);
+    ghostEl.style.gridTemplateColumns = 'repeat(' + d.w + ', ' + size + 'px)';
+    ghostEl.style.gridTemplateRows = 'repeat(' + d.h + ', ' + size + 'px)';
+    ghostEl.style.gap = GAP + 'px';
+    for (var r = 0; r < d.h; r++){
+      for (var c = 0; c < d.w; c++){
+        var g = document.createElement('div');
+        g.className = 'gcell';
+        g.style.width = size + 'px'; g.style.height = size + 'px';
+        g.style.background = hasCell(shape, r, c) ? (drag && drag.color) : 'transparent';
+        ghostEl.appendChild(g);
+      }
+    }
+  }
+
+  // ---------- Zeiger-Ereignisse ----------
+  function pointerPos(e){
+    if (e.touches && e.touches.length) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    if (e.changedTouches && e.changedTouches.length) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function startDrag(e, pieceEl, slotIndex){
+    if (over || busy) return;
+    var p = tray[slotIndex];
+    if (!p || p.used) return;
+    e.preventDefault();
+
+    var d = pieceDims(p.shape);
+    var bcs = cellSizeOnBoard();
+    var pt = pointerPos(e);
+    var rect = pieceEl.getBoundingClientRect();
+
+    drag = {
+      slotIndex: slotIndex,
+      shape: p.shape,
+      color: p.color,
+      w: d.w, h: d.h,
+      size: bcs,
+      grabX: pt.x - rect.left,
+      grabY: pt.y - rect.top,
+      trayCell: rect.width / d.w,
+      hoverR: null, hoverC: null
+    };
+    pieceEl.parentNode.classList.add('dragging');
+    setGhost(p.shape, 0, 0, bcs);
+    moveDrag(e);
+  }
+
+  function moveDrag(e){
+    if (!drag) return;
+    e.preventDefault();
+    var pt = pointerPos(e);
+    var d = drag;
+
+    // Position des gegriffenen Blocks unter dem Finger
+    var scale = d.size / d.trayCell;
+    var offX = d.grabX * scale;
+    var offY = d.grabY * scale;
+
+    var br = boardEl.getBoundingClientRect();
+    var inner = 6;                       // board padding
+    var cw = d.size, gap = GAP;
+    var fx = pt.x - offX, fy = pt.y - offY;   // linke obere Ecke des Blocks
+
+    var dr = Math.round((fy - br.top - inner) / (cw + gap));
+    var dc = Math.round((fx - br.left - inner) / (cw + gap));
+
+    d.hoverR = dr; d.hoverC = dc;
+
+    // Ghost unter dem Finger zentriert über dem Raster
+    var gx = br.left + inner + dc * (cw + gap) + (d.w * cw + (d.w - 1) * gap) / 2;
+    var gy = br.top  + inner + dr * (cw + gap) + (d.h * cw + (d.h - 1) * gap) / 2;
+    ghostEl.style.left = gx + 'px';
+    ghostEl.style.top  = gy + 'px';
+
+    // Vorschau auf dem Feld
+    clearHints();
+    setGhost(d.shape, dr, dc, cw);
+    if (canPlace(d.shape, dr, dc)){
+      var previewCols = [];
+      for (var i = 0; i < d.shape.length; i++){
+        var r = dr + d.shape[i][0], c = dc + d.shape[i][1];
+        cells[r][c].classList.add('hint');
+      }
+    }
+  }
+
+  function clearHints(){
+    for (var r = 0; r < N; r++)
+      for (var c = 0; c < N; c++)
+        cells[r][c].classList.remove('hint');
+  }
+
+  function endDrag(e){
+    if (!drag) return;
+    var d = drag;
+    var slot = trayEl.querySelector('.slot[data-slot="' + d.slotIndex + '"]');
+    if (slot) slot.classList.remove('dragging');
+    clearHints();
+    ghostEl.innerHTML = '';
+
+    var moved = true;
+    var r = d.hoverR, c = d.hoverC;
+    if (r !== null && c !== null && canPlace(d.shape, r, c)){
+      place(d.slotIndex, d.shape, d.color, r, c);
+    }
+    drag = null;
+  }
+
+  function place(slotIndex, shape, color, dr, dc){
+    busy = true;
+    for (var i = 0; i < shape.length; i++){
+      var r = dr + shape[i][0], c = dc + shape[i][1];
+      grid[r][c] = color;
+      var el = cells[r][c];
+      el.classList.add('filled');
+      el.style.background = color;
+    }
+    tray[slotIndex].used = true;
+
+    // Punkte für gesetzte Blöcke
+    addScore(shape.length);
+
+    var cleared = clearLines();
+    if (cleared === 0) maybeBlockSpruch();
+
+    var remaining = tray.filter(function(p){ return !p.used; }).length;
+    if (remaining === 0){
+      window.setTimeout(function(){
+        refillTray(false);
+        busy = false;
+      }, cleared > 0 ? 300 : 120);
+    } else {
+      renderTray();
+      window.setTimeout(function(){ busy = false; }, cleared > 0 ? 300 : 60);
+    }
+
+    if (remaining !== 0){
+      window.setTimeout(checkGameOverSoon, cleared > 0 ? 320 : 80);
+    }
+  }
+
+  var toastTimer = null;
+  function showSpruch(text){
+    if (!talk) return;
+    var t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function(){ t.classList.remove('show'); }, 2200);
+  }
+
+  // Spontansprüche beim Setzen selbst, ohne Linie
+  var SPRUECHE_SETZEN = [
+    'Rein damit. Ohne zu fragen.     (ohne zu fragen)',
+    'Jetzt liegt es. Und liegt.      (und liegt.)',
+    'Du klebst fast am Feld.         (fast)',
+    'Noch einer rein, wird immer enger.  (immer enger)',
+    'Schön tief. Tiefer geht nicht.   (tiefer geht wirklich nicht)',
+    'Kein Wackeln. Sauber gesetzt.   (kein Wackeln)',
+    'Du füllst das Feld aus wie ein Profi.  (Profi)',
+    'Wird langsam voll hier unten.   (voll hier unten)',
+    'Erst der Kleine, dann der Große.  (dann der Große)',
+    'Du weißt schon, wo das hinsoll.  (du weißt es)'
+  ];
+  function maybeBlockSpruch(){
+    if (Math.random() < 0.16) showSpruch('… ' + SPRUECHE_SETZEN[randInt(SPRUECHE_SETZEN.length)]);
+  }
+
+  function addScore(n){
+    score += n;
+    scoreEl.textContent = score;
+    if (score > best){ best = score; bestEl.textContent = best; saveBest(); }
+  }
+
+  function clearLines(){
+    var fullRows = [], fullCols = [];
+    for (var r = 0; r < N; r++){
+      var full = true;
+      for (var c = 0; c < N; c++) if (!grid[r][c]) { full = false; break; }
+      if (full) fullRows.push(r);
+    }
+    for (var c2 = 0; c2 < N; c2++){
+      var full2 = true;
+      for (var r2 = 0; r2 < N; r2++) if (!grid[r2][c2]) { full2 = false; break; }
+      if (full2) fullCols.push(c2);
+    }
+    var lines = fullRows.length + fullCols.length;
+    if (lines === 0){
+      comboStreak = 0;
+      comboEl.textContent = 'leer';
+      return 0;
+    }
+
+    comboStreak++;
+    // Basis pro Linie + Bonus für Mehrfach-Treffer + Kombo-Multiplikator
+    var base = 10 * N;
+    var bonus = 0;
+    if (lines === 2) bonus = 40;
+    else if (lines === 3) bonus = 100;
+    else if (lines >= 4) bonus = 200 + (lines - 4) * 80;
+    var mult = 1 + Math.min(comboStreak - 1, 6) * 0.25;
+    var gained = Math.round((lines * base + bonus) * mult);
+    score += gained;
+
+    var pool = (lines >= 4) ? SPRUECHE_4 : (lines === 3 ? SPRUECHE_3 : (lines === 2 ? SPRUECHE_2 : SPRUECHE_1));
+    var spruch = pool[randInt(pool.length)];
+    if (comboStreak > 1) spruch += '  \u2013 und du machst einfach weiter (x' + comboStreak + ')';
+    showSpruch(spruch);
+    if (score > best){ best = score; saveBest(); }
+    bestEl.textContent = best;
+    scoreEl.textContent = score;
+
+    // Animation + Entfernen
+    var toClear = [];
+    fullRows.forEach(function(rr){
+      for (var cc = 0; cc < N; cc++) toClear.push([rr, cc]);
+    });
+    fullCols.forEach(function(cc2){
+      for (var rr2 = 0; rr2 < N; rr2++) toClear.push([rr2, cc2]);
+    });
+    toClear.forEach(function(rc){
+      var el = cells[rc[0]][rc[1]];
+      el.classList.add('pop');
+    });
+    window.setTimeout(function(){
+      toClear.forEach(function(rc){
+        grid[rc[0]][rc[1]] = null;
+        var el = cells[rc[0]][rc[1]];
+        el.classList.remove('pop','filled');
+        el.style.background = '';
+      });
+      // Lücken minimal auffüllen? Nein - klassisches Verhalten: Feld bleibt leer.
+    }, 250);
+
+    return lines;
+  }
+
+  function checkGameOverSoon(){
+    var alive = tray.filter(function(p){ return !p.used; });
+    if (!alive.length) return;
+    for (var i = 0; i < alive.length; i++){
+      if (anyPlacement(alive[i].shape)) return;
+    }
+    gameOver();
+  }
+
+  function gameOver(){
+    if (over) return;
+    over = true;
+    document.getElementById('ovScore').textContent = score + ' Punkte';
+    var b = document.getElementById('ovBest');
+    b.textContent = (score >= best && score > 0) ? 'Neuer Rekord!' : 'Rekord: ' + best;
+    b.className = (score >= best && score > 0) ? 'new' : '';
+    overlay.classList.add('show');
+  }
+
+  // ---------- Events ----------
+  trayEl.addEventListener('mousedown', function(e){
+    var pieceEl = e.target.closest ? e.target.closest('.piece') : null;
+    if (!pieceEl) return;
+    startDrag(e, pieceEl, parseInt(pieceEl.dataset.slot, 10));
+  });
+  trayEl.addEventListener('touchstart', function(e){
+    var pieceEl = e.target.closest ? e.target.closest('.piece') : null;
+    if (!pieceEl) return;
+    startDrag(e, pieceEl, parseInt(pieceEl.dataset.slot, 10));
+  }, {passive:false});
+
+  document.addEventListener('mousemove', moveDrag);
+  document.addEventListener('touchmove', moveDrag, {passive:false});
+  document.addEventListener('mouseup', endDrag);
+  document.addEventListener('touchend', endDrag);
+  document.addEventListener('touchcancel', endDrag);
+
+  document.getElementById('restart').addEventListener('click', function(){ reset(); });
+
+  var talkBtn = document.getElementById('talkBtn');
+  talkBtn.addEventListener('click', function(){
+    talk = !talk;
+    talkBtn.textContent = talk ? 'an' : 'aus';
+    if (!talk) document.getElementById('toast').classList.remove('show');
+  });
+
+  var sizeBtn = document.getElementById('sizeBtn');
+  sizeBtn.addEventListener('click', function(){
+    N = (N === 8) ? 6 : (N === 6 ? 10 : 8);
+    sizeBtn.innerHTML = N + ' &#215; ' + N;
+    grid = []; cells = [];
+    buildBoard();
+    paintBoard();
+    reset();
+  });
+  document.getElementById('ovBtn').addEventListener('click', function(){ reset(); });
+
+  window.addEventListener('resize', function(){
+    paintBoard();
+    renderTray();
+  });
+
+  // Start
+  loadBest();
+  buildBoard();
+  reset();
+})();
+</script>
+</body>
+</html>
